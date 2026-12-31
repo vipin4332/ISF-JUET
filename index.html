@@ -132,10 +132,11 @@ header .menu>div{z-index:10}
 @media(max-width:600px){header:has(.menu[open]) small.st{top:0;bottom:auto;line-height:13px}}
 .g .c{white-space:normal}
 </style><link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0b6e66">
+<meta name="theme-color" content="#181715">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-</head><body><main id="app" aria-live="polite"><div class="sk"></div><div class="sk"></div><div class="sk"></div></main>
+<style>header .swbox{align-self:flex-start;margin-top:-4px}header .menu{align-self:flex-start}
+body.saving::after{content:'Saving…';position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#181715;color:#fff;padding:8px 16px;border-radius:20px;font-size:13px;z-index:30}</style></head><body><main id="app" aria-live="polite"><div class="sk"></div><div class="sk"></div><div class="sk"></div></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -284,15 +285,21 @@ const API='https://script.google.com/macros/s/AKfycbz1c6EOHxRrDheLcwIgdQLvqtMQ0L
 let token='';try{token=localStorage.getItem('isfToken')||''}catch(e){}
 function keep(t){token=t;try{localStorage.setItem('isfToken',t)}catch(e){}}
 function apply(r){const logo=D.logo;D=Object.assign(r.D,{logo});me=r.me;render()}
-let busy=false;
-async function api(a,args,quiet){
-  if(!API){alertBox('App me API URL nahi dala gaya.');return}
-  if(busy)return;busy=true;
-  try{const r=await(await fetch(API,{method:'POST',body:JSON.stringify({a,args,token})})).json();
-    if(r.err){if(r.err==='LOGIN'){keep('');me=null;render()}else alertBox(r.err);return}
-    if(r.token)keep(r.token);if(r.D)apply(r);return r}
-  catch(e){if(!quiet)alertBox('Server se connect nahi hua. Internet check karein. ('+e.message+')')}
-  finally{busy=false}
+let chain=Promise.resolve(),pending=0;
+function saving(){document.body.classList.toggle('saving',pending>0)}
+function api(a,args,quiet){
+  if(!API){alertBox('App me API URL nahi dala gaya.');return Promise.resolve()}
+  if(quiet&&pending)return Promise.resolve();
+  if(!quiet){pending++;saving()}
+  const job=chain.then(async()=>{
+    try{const r=await(await fetch(API,{method:'POST',body:JSON.stringify({a,args,token})})).json();
+      if(r.err){if(r.err==='LOGIN'){keep('');me=null;render()}else if(!(quiet&&a==='get')){alertBox(r.err);if(a==='toggle')setTimeout(()=>api('get',[],true))}return}
+      if(r.token)keep(r.token);
+      if(r.D&&!(quiet&&me&&(pending||typing())))apply(r);return r}
+    catch(e){if(!quiet)alertBox('Server se connect nahi hua. Internet check karein. ('+e.message+')')}
+    finally{if(!quiet){pending--;saving()}}
+  });
+  chain=job.catch(()=>{});return job;
 }
 const val=id=>V(id);
 login=async()=>{const r=await api('login',[val('en'),await H($('pw').value)]);if(r){tab='Inventory';cat=null;render();welcome(U().name)}};
@@ -300,7 +307,7 @@ signup=async()=>{const f=['nm','en','yr','ph','pw'].map(val);if(f.some(x=>!x)||f
 approve=(id,yes)=>api('approve',[id,yes,$('role'+id).value]);
 setRole=id=>api('setRole',[id,$('role'+id).value]);
 delUser=id=>alertBox('Delete this user?',()=>api('delUser',[id]));
-toggle=()=>alertBox('Change ISF to '+(D.open?'CLOSED':'OPEN')+'?',()=>api('toggle'));
+toggle=()=>alertBox('Change ISF to '+(D.open?'CLOSED':'OPEN')+'?',()=>{D.open=!D.open;render();api('toggle')});
 addItem=()=>{const a=[val('iname'),$('icat').value,+val('iq'),val('iinfo')];readImg($('iimg').style.display?undefined:$('iimg').files[0],async img=>{if(await api('addItem',[...a,img])){cat=a[1];render()}})};
 setQty=(id,q)=>api('setQty',[id,q]);
 setImg=(id,f)=>f&&readImg(f,img=>api('setImg',[id,img]));
@@ -326,7 +333,7 @@ headCreate=async r=>{const f=['nm','en','yr','ph','pw'].map(k=>val(r+k));if(f.so
 const headOut=()=>api('logout').then(()=>{keep('');me=null;render()});
 syncAll=()=>alertBox('Sheet ab apne aap update hoti hai.');
 const typing=()=>/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||document.querySelector('dialog,#cam,details[open]');
-setInterval(()=>{if(me&&token&&!typing())api('get',[],true)},30000);
+setInterval(()=>{if(me&&token&&!document.hidden&&!typing())api('get',[],true)},60000);
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),seen=new IntersectionObserver(l=>l.forEach(e=>{if(!e.isIntersecting)return;seen.unobserve(e.target);e.target.animate([{opacity:0,transform:'translateY(22px)'},{opacity:1,transform:'none'}],{duration:380,easing:'ease-out'})}),{threshold:.05});
 let shown='';const anim=()=>{const k=[me,tab,cat].join();if(!me||calm.matches||k===shown)return;shown=k;seen.disconnect();document.querySelectorAll('#app>.c,#app>.g>.c,#app>.hero,#app>.kpis,#app>.tbl,#app>.hi').forEach(el=>seen.observe(el))};
 const paint=render;render=()=>{paint();anim()};
