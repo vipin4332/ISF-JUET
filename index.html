@@ -280,8 +280,8 @@ return`<div class="c note ${n.read?'':'new'}"><span class="ni ${tone}"><svg view
 const day=new Date().toDateString(),now=l.filter(n=>new Date(n.t).toDateString()===day),old=l.filter(n=>!now.includes(n));
 const h=(now.length?'<h3>Today</h3>'+now.map(card).join(''):'')+(old.length?'<h3>Earlier</h3>'+old.map(card).join(''):'')+btn('Clear all','clearAlerts()','d wide');
 l.forEach(n=>n.read=true);save();return h},
-Members(){const o=Object.fromEntries(Object.entries(ROLES).filter(([k])=>!['user','head','gs','ags'].includes(k))),y=u=>Number(u.yr)||0;
-const pend=admin()?D.users.filter(u=>!u.ok):[],l=D.users.filter(u=>u.ok&&u.role!=='head').sort((a,b)=>y(b)-y(a)||a.name.localeCompare(b.name));
+Members(){const o=Object.fromEntries(Object.entries(ROLES).filter(([k])=>!['user','head','gs','ags'].includes(k))),y=u=>Number(u.yr)||0,rank=r=>(ORDER.indexOf(r)+1)||99;
+const pend=admin()?D.users.filter(u=>!u.ok):[],l=D.users.filter(u=>u.ok&&u.role!=='head').sort((a,b)=>rank(a.role)-rank(b.role)||y(b)-y(a)||a.name.localeCompare(b.name));
 const wait=pend.map(u=>`<div class="c"><b>${E(u.name)}</b> <span class="pill">Pending</span><br><small>${E(u.en)}, year ${E(u.yr)}, ${E(u.ph)}<br>${E(u.email||'')}<br>Requested: ${ROLES[u.want]}</small><select id="role${u.id}" aria-label="Post">${opts(o,o[u.want]?u.want:'vol')}</select>${btn('Approve',`approve(${u.id},true)`,'p')} ${btn('Reject',`approve(${u.id},false)`,'d')}</div>`).join('');
 const post=u=>!admin()||['gs','ags'].includes(u.role)?ROLES[u.role]:`<select id="role${u.id}" aria-label="Post" style="min-width:150px;margin:0" onchange="this.blur();setRole(${u.id})">${(u.role==='user'?'<option selected disabled>Select post</option>':'')+opts(o,u.role)}</select>`;
 const late=id=>admin()?D.reqs.filter(r=>r.by===id&&r.s==='approved'&&r.back<today()):[];
@@ -445,6 +445,8 @@ addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||e.repeat||!m
 const box=t.closest('dialog,details,.c');if(!box)return;e.preventDefault();
 const f=[...box.querySelectorAll('input:not([type=file]):not([type=checkbox]),textarea')].filter(x=>!x.closest('.sig')),next=f.slice(f.indexOf(t)+1).find(x=>!x.value&&x.offsetParent);
 if(next&&!box.matches('dialog'))return next.focus();const b=box.querySelector('button.p')||box.querySelector('button.d');if(b)b.click()});
+// Post order: Members and Responsibilities
+const ORDER=['gs','ags','sec','coord','inv','vol','user'];
 // Responsibilities: edit the lines below
 const DUTY={head:['Guide the club and approve its overall plan.','Appoint or remove the General Secretary and Additional General Secretary.','Reset their passwords and review issued components.'],
 gs:['Lead the club and plan meetings and workshops.','Approve new members and assign posts.','Approve component requests and applications.','Open and close ISF and keep records up to date.'],
@@ -455,8 +457,8 @@ sec:['Take attendance and keep attendance lists.','Write notices, applications a
 vol:['Help in events, workshops and daily club work.','Attend meetings and mark attendance.','Return issued components on time and in good condition.'],
 user:['Attend meetings and workshops.','Wait for the GS or AGS to assign your post.']};
 const dutyCard=(r,open)=>`<details class="c" ${open?'open':''}><summary>${ROLES[r]}</summary><ul>${DUTY[r].map(t=>`<li>${t}</li>`).join('')}</ul></details>`;
-views.Responsibilities=()=>dutyCard(U().role,true)+(admin()?'<h3>Other posts</h3>'+['gs','ags','inv','coord','sec','vol'].filter(r=>r!==U().role).map(r=>dutyCard(r)).join(''):'');
-const dutyHead=headPage;headPage=()=>dutyHead()+'<h2>Responsibilities</h2>'+['head','gs','ags','inv','coord','sec','vol'].map(r=>dutyCard(r)).join('');
+views.Responsibilities=()=>(admin()?ORDER.filter(r=>r!=='user'):[U().role]).map(r=>dutyCard(r,r===U().role)).join('');
+const dutyHead=headPage;headPage=()=>dutyHead()+'<h2>Responsibilities</h2>'+['head',...ORDER.filter(r=>r!=='user')].map(r=>dutyCard(r)).join('');
 const plainDecide=decide;decide=(id,s)=>{if(s!=='returned')return plainDecide(id,s);const r=D.reqs.find(v=>v.id===id);alertBox('Mark '+r.q+' x '+r.name+' as returned by '+r.who+'?',()=>plainDecide(id,s))};
 me=null;
 function boot(){$('app').innerHTML='<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
