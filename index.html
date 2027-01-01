@@ -135,8 +135,8 @@ header .menu>div{z-index:10}
 <meta name="theme-color" content="#181715">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<style>header .swbox{align-self:flex-start;margin-top:-4px}header .menu{align-self:flex-start}
-body.saving::after{content:'Saving…';position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#181715;color:#fff;padding:8px 16px;border-radius:20px;font-size:13px;z-index:30}</style></head><body><main id="app" aria-live="polite"><div class="sk"></div><div class="sk"></div><div class="sk"></div></main>
+<style>header .swbox,header .menu{align-self:center}dialog.c.top{bottom:auto;margin:calc(env(safe-area-inset-top,0px) + 76px) auto auto}
+body.saving::after{content:'Saving…';position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 84px);transform:translateX(-50%);background:#181715;color:#fff;padding:8px 16px;border-radius:20px;font-size:13px;z-index:30}</style></head><body><main id="app" aria-live="polite"><div class="sk"></div><div class="sk"></div><div class="sk"></div></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -179,8 +179,8 @@ D.users.filter(x=>x.role==='gs'||x.role==='ags').forEach(x=>note(x.id,'New ID re
 // Google Sheet: Apps Script ka Web app URL yahan quotes ke andar paste karein
 const SHEET_API='';
 const SHEET_URL='https://docs.google.com/spreadsheets/d/1EafpiHy8EQjv0SqcP60RdQq0bEQRILWD0kpCfljLvF0/edit';
-function syncSheet(list){if(!SHEET_API)return;const users=list.map(u=>({name:u.name,en:u.en,yr:u.yr,ph:u.ph,post:ROLES[u.role]}));fetch(SHEET_API,{method:'POST',mode:'no-cors',body:JSON.stringify({users})}).catch(()=>alertBox('Sheet me data nahi gaya. Internet check karke Records me Sync dabayein.'))}
-function syncAll(){if(!SHEET_API)return alertBox('Pehle code me SHEET_API URL daalein.');syncSheet(D.users.filter(u=>u.ok));alertBox('Data sheet ko bhej diya. Sheet khol kar check karein.')}
+function syncSheet(list){if(!SHEET_API)return;const users=list.map(u=>({name:u.name,en:u.en,yr:u.yr,ph:u.ph,post:ROLES[u.role]}));fetch(SHEET_API,{method:'POST',mode:'no-cors',body:JSON.stringify({users})}).catch(()=>alertBox('Data did not reach the sheet. Check your internet and try again.'))}
+function syncAll(){if(!SHEET_API)return alertBox('Add the SHEET_API URL in the code first.');syncSheet(D.users.filter(u=>u.ok));alertBox('Data sent to the sheet. Open the sheet to check.')}
 function approve(id,yes){const u=D.users.find(x=>x.id===id),r=$('role'+id).value;
 if(yes){if((r==='gs'||r==='ags')&&U().role!=='gs')return alertBox('Only the General Secretary can give this post.');u.ok=true;u.role=r;syncSheet([u]);done('approved '+u.name+' as '+ROLES[r])}else{D.users=D.users.filter(x=>x!==u);done('rejected the request of '+u.name)}}
 function setRole(id){const u=D.users.find(x=>x.id===id),r=$('role'+id).value;if(U().role!=='gs'&&['gs','ags'].includes(r))return render();u.role=r;if(u.ok)syncSheet([u]);done('changed the post of '+u.name+' to '+ROLES[r])}
@@ -234,7 +234,7 @@ function setPw(){const p=V('np');if(p.length<6)return alertBox('Use at least 6 c
 const empty=(i,a,b)=>`<div class="c empty"><div>${i}</div><b>${a}</b><br><small>${b}</small></div>`;
 let recPost='all';
 function openSheet(){if(!window.open(SHEET_URL,'_blank'))location.href=SHEET_URL}
-function copySheet(){const show=()=>alertBox(SHEET_URL);navigator.clipboard?navigator.clipboard.writeText(SHEET_URL).then(()=>alertBox('Link copy ho gaya. Chrome me paste karein.'),show):show()}
+function copySheet(){const show=()=>alertBox(SHEET_URL);navigator.clipboard?navigator.clipboard.writeText(SHEET_URL).then(()=>alertBox('Link copied. Paste it in Chrome.'),show):show()}
 let sel=0;
 const itemCard=i=>`<div class="c">${i.img?`<img class="pic" src="${i.img}" alt="">`:''}<b>${E(i.code)} · ${E(i.name)}</b> <span class="pill ${free(i)>0?'approved':'rejected'}">${free(i)>0?free(i)+' of '+i.q+' available':'Out of stock'}</span><br><small>${E(i.info)}</small><details><summary>Request this item</summary>${inp('q'+i.id,'Quantity','number')}${inp('u'+i.id,'Where will you use it?')}<label>When will you return it?${inp('b'+i.id,'Return date','date')}</label><textarea id="k${i.id}" placeholder="What do you know about this component? (how is it powered, and at what voltage)"></textarea>${btn('Send request','ask('+i.id+')','p')}</details>${canAdd()?`<label>Total quantity<input id="tq${i.id}" type="number" min="0" value="${i.q}"></label>${btn('Save quantity','saveQty('+i.id+')','p')}`+btn('Delete item','delItem('+i.id+')','d'):''}</div>`;
 const views={
@@ -263,7 +263,7 @@ l.forEach(n=>n.read=true);save();return h},
 Members(){const card=u=>{if(!admin())return`<div class="c log"><b>${E(u.name)}</b><small>${u.yr==='-'?'':'Year '+E(u.yr)}</small></div>`;const locked=['gs','ags'].includes(u.role),o=Object.fromEntries(Object.entries(ROLES).filter(([k])=>!['user','head','gs','ags'].includes(k)));return`<details class="c log mem" ${u.ok?'':'open'}><summary><b>${E(u.name)}</b><span class="pill">${u.ok?ROLES[u.role]:'Pending'}</span><small>${E(u.en)}, year ${E(u.yr)}, ${E(u.ph)}</small></summary>${!u.ok?`Requested: ${ROLES[u.want]}<select id="role${u.id}">${opts(o,o[u.want]?u.want:'vol')}</select>${btn('Approve',`approve(${u.id},true)`,'p')} ${btn('Reject',`approve(${u.id},false)`,'d')}`:locked?'':`<select id="role${u.id}" onchange="setRole(${u.id})">${(u.role==='user'?'<option selected disabled>Select post</option>':'')+opts(o,u.role)}</select>${btn('Delete user',`delUser(${u.id})`,'d')}`}</details>`};
 const names={gs:'General Secretary',ags:'Additional General Secretary',inv:'Inventory Managers',coord:'Coordinators',sec:'Secretaries',vol:'Volunteers',user:'Post not assigned'};
 return editCards()+[['','Pending approval',u=>admin()&&!u.ok],...Object.entries(names).map(([k,t])=>[k,t,u=>u.ok&&u.role===k])].map(([k,t,f])=>{const l=D.users.filter(f);return(!k||k==='user')&&!l.length?'':`<h3>${t} (${l.length})</h3>`+(l.map(card).join('')||'<p><small>No one yet.</small></p>')}).join('')},
-Records(){const ok=D.users.filter(u=>u.ok&&(recPost==='all'||u.role===recPost));return`<label>Post filter<select onchange="recPost=this.value;this.blur();render()">${opts({all:'All',...Object.fromEntries(Object.entries(ROLES).filter(([k])=>k!=='user'&&k!=='head'))},recPost)}</select></label>`+`<div class="duo">${btn('Sheet kholein','openSheet()','p')}${btn('Link copy karein','copySheet()')}</div>`+userLists(ok)+'<h2>Attendance</h2>'+table(['Meeting','Date','Name','Enrollment','Marked at'],D.meets.flatMap(m=>ok.filter(u=>m.p.includes(u.id)).map(u=>[m.t,m.d,u.name,u.en,m.times&&m.times[u.id]?when(m.times[u.id]):'Manual'])))},
+Records(){const ok=D.users.filter(u=>u.ok&&(recPost==='all'||u.role===recPost));return`<label>Post filter<select onchange="recPost=this.value;this.blur();render()">${opts({all:'All',...Object.fromEntries(Object.entries(ROLES).filter(([k])=>k!=='user'&&k!=='head'))},recPost)}</select></label>`+`<div class="duo">${btn('Open sheet','openSheet()','p')}${btn('Copy link','copySheet()')}</div>`+userLists(ok)+'<h2>Attendance</h2>'+table(['Meeting','Date','Name','Enrollment','Marked at'],D.meets.flatMap(m=>ok.filter(u=>m.p.includes(u.id)).map(u=>[m.t,m.d,u.name,u.en,m.times&&m.times[u.id]?when(m.times[u.id]):'Manual'])))},
 Logs(){return D.logs.slice(0,200).map(l=>`<div class="c log">${E(l.m)}<small>${when(l.t)}</small></div>`).join('')},
 Profile(){const u=U(),v=x=>x==='-'?'':x,row=(k,x)=>`<div class="row"><small>${k}</small><b>${E(v(x)||'Not added')}</b></div>`;return`<div class="c"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px"><div style="min-width:0"><h2 style="margin:0">${E(u.name)}</h2><small>${ROLES[u.role]}</small></div><div class="av" style="flex:none;margin:0">${E(u.name.charAt(0).toUpperCase())}</div></div>${row('Enrollment number',u.en)}${row('Year of study',u.yr)}${row('Phone number',u.ph)}</div><!--coin--><details class="c"><summary>Edit details</summary><label>Name<input id="pn" value="${E(u.name)}"></label><label>Year of study<select id="py">${opts({'-':'Not added',1:'1st year',2:'2nd year',3:'3rd year',4:'4th year'},u.yr)}</select></label><label>Phone number<input id="pp" type="tel" value="${E(v(u.ph))}"></label>${u.edit?'<p><span class="pill">Waiting for approval</span></p>':''}${btn('Save details','saveProfile()','p')}</details><details class="c"><summary>Change password</summary>${inp('np','New password','password')}${btn('Change password','setPw()','p')}</details>${['gs','ags'].includes(u.role)?btn(u.leave?'Leave request sent':'Request to leave this post','leavePost()','d wide'):''}`}};
 
@@ -277,7 +277,6 @@ render=function(){draw();document.body.classList.toggle('out',!me);const h='#'+(
 addEventListener('popstate',()=>{document.querySelectorAll('dialog').forEach(d=>d.remove());const[a,b,c]=location.hash.slice(1).split('-');if(me){sel=+c||0;tab=a||'Inventory';cat=b?catList()[b]||null:null}else mode=a==='new'?'new':'login';draw()});
 addEventListener('keydown',e=>{if(e.key==='Enter'&&!me&&e.target.tagName==='INPUT')mode==='login'?login():signup()});
 addEventListener('click',e=>{const m=document.querySelector('.menu[open]');if(m&&!m.contains(e.target))m.open=false});
-(async()=>{if(!D.users.length){D.users.push({id:D.n++,name:'Vipin',en:'241A007',yr:'4',ph:'-',pw:await H(String(Math.random())),role:'gs',ok:true});save()}const g=D.users.find(u=>u.role==='gs'&&u.en==='VIPIN');if(g){g.en='241A007';g.yr='4';save()}render()})();
 </script>
 <script>
 // Yahan Web app URL (/exec wala) paste karein
@@ -288,7 +287,7 @@ function apply(r){const logo=D.logo;D=Object.assign(r.D,{logo});me=r.me;render()
 let chain=Promise.resolve(),pending=0;
 function saving(){document.body.classList.toggle('saving',pending>0)}
 function api(a,args,quiet){
-  if(!API){alertBox('App me API URL nahi dala gaya.');return Promise.resolve()}
+  if(!API){alertBox('The server URL is missing in the app.');return Promise.resolve()}
   if(quiet&&pending)return Promise.resolve();
   if(!quiet){pending++;saving()}
   const job=chain.then(async()=>{
@@ -296,7 +295,7 @@ function api(a,args,quiet){
       if(r.err){if(r.err==='LOGIN'){keep('');me=null;render()}else if(!(quiet&&a==='get')){alertBox(r.err);if(a==='toggle')setTimeout(()=>api('get',[],true))}return}
       if(r.token)keep(r.token);
       if(r.D&&!(quiet&&me&&(pending||typing())))apply(r);return r}
-    catch(e){if(!quiet)alertBox('Server se connect nahi hua. Internet check karein. ('+e.message+')')}
+    catch(e){if(!quiet)alertBox('Could not connect to the server. Check your internet. ('+e.message+')')}
     finally{if(!quiet){pending--;saving()}}
   });
   chain=job.catch(()=>{});return job;
@@ -307,7 +306,7 @@ signup=async()=>{const f=['nm','en','yr','ph','pw'].map(val);if(f.some(x=>!x)||f
 approve=(id,yes)=>api('approve',[id,yes,$('role'+id).value]);
 setRole=id=>api('setRole',[id,$('role'+id).value]);
 delUser=id=>alertBox('Delete this user?',()=>api('delUser',[id]));
-toggle=()=>alertBox('Change ISF to '+(D.open?'CLOSED':'OPEN')+'?',()=>{D.open=!D.open;render();api('toggle')});
+toggle=()=>{alertBox('Change ISF to '+(D.open?'CLOSED':'OPEN')+'?',()=>{D.open=!D.open;render();api('toggle')});[...document.querySelectorAll('dialog')].pop().classList.add('top')};
 addItem=()=>{const a=[val('iname'),$('icat').value,+val('iq'),val('iinfo')];readImg($('iimg').style.display?undefined:$('iimg').files[0],async img=>{if(await api('addItem',[...a,img])){cat=a[1];render()}})};
 setQty=(id,q)=>api('setQty',[id,q]);
 setImg=(id,f)=>f&&readImg(f,img=>api('setImg',[id,img]));
@@ -331,7 +330,7 @@ headRemove=id=>alertBox('Remove this person from the post?',()=>api('headRemove'
 headAssign=r=>$('as_'+r).value&&alertBox('Assign this post?',()=>api('headAssign',[+$('as_'+r).value,r]));
 headCreate=async r=>{const f=['nm','en','yr','ph','pw'].map(k=>val(r+k));if(f.some(x=>!x)||!/^\d{10}$/.test(f[3])||f[4].length<6)return alertBox('Fill all details: 10-digit phone, password 6+ characters.');f[4]=await H(f[4]);if(await api('headCreate',[r,...f]))alertBox('ID created.')};
 const headOut=()=>api('logout').then(()=>{keep('');me=null;render()});
-syncAll=()=>alertBox('Sheet ab apne aap update hoti hai.');
+syncAll=()=>alertBox('The sheet now updates automatically.');
 const typing=()=>/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||document.querySelector('dialog,#cam,details[open]');
 setInterval(()=>{if(me&&token&&!document.hidden&&!typing())api('get',[],true)},60000);
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),seen=new IntersectionObserver(l=>l.forEach(e=>{if(!e.isIntersecting)return;seen.unobserve(e.target);e.target.animate([{opacity:0,transform:'translateY(22px)'},{opacity:1,transform:'none'}],{duration:380,easing:'ease-out'})}),{threshold:.05});
@@ -339,7 +338,10 @@ let shown='';const anim=()=>{const k=[me,tab,cat].join();if(!me||calm.matches||k
 const paint=render;render=()=>{paint();anim()};
 addEventListener('popstate',()=>setTimeout(anim));
 addEventListener('pointerdown',e=>{const c=e.target.closest('.c:not(dialog),.hero');if(c&&me&&!calm.matches&&!e.target.closest('input,select,textarea'))c.animate([{scale:1},{scale:.97},{scale:1}],{duration:220})});
-me=null;render();if(token)api('get',[],true);
+me=null;
+function boot(){$('app').innerHTML='<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
+api('get',[],true).then(()=>{if(!me&&token){$('app').innerHTML='<div class="c empty"><b>Could not connect to the server.</b><br><small>Check your internet and try again.</small><br><button class="p wide" onclick="boot()">Retry</button></div>'}})}
+if(token){tab=location.hash.slice(1).split('-')[0]||'Inventory';boot()}else render();
 // Forgot password aur temporary password
 forgot=async()=>{if(!val('en'))return alertBox('Enter your enrollment number first.');const r=await api('forgot',[val('en')]);if(r)alertBox(r.msg)};
 const resetCards=()=>D.users.filter(u=>u.forgot&&u.id!==me&&(U().role==='head'?['gs','ags'].includes(u.role):U().role==='gs'||(U().role==='ags'&&!['gs','ags'].includes(u.role)))).map(u=>`<div class="c"><b>${E(u.name)}</b> <span class="pill">Forgot password</span><br><small>${E(u.en)}, ${E(u.ph)}</small><br>${btn('Make temporary password',`tempPw(${u.id})`,'p')}</div>`).join('');
