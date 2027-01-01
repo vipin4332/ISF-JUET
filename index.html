@@ -305,7 +305,7 @@ addEventListener('click',e=>{const m=document.querySelector('.menu[open]');if(m&
 </script>
 <script>
 // Yahan Web app URL (/exec wala) paste karein
-const API='https://script.google.com/macros/s/AKfycbz1c6EOHxRrDheLcwIgdQLvqtMQ0Liu_sYnw7SKBa6v9S8vKPQXnrdBrRyHBGPgyXwZ/exec';
+const API='https://isf-api.vipinsaini6845.workers.dev/';
 let token='';try{token=localStorage.getItem('isfToken')||''}catch(e){}
 function keep(t){token=t;try{localStorage.setItem('isfToken',t);if(!t)localStorage.removeItem('isfCache')}catch(e){}}
 function apply(r){const logo=D.logo;D=Object.assign(r.D,{logo});me=r.me;try{localStorage.setItem('isfCache',JSON.stringify({me,D:r.D}))}catch(e){}render()}
